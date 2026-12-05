@@ -70,6 +70,65 @@ func TestPlaceChaseOrderResponse(t *testing.T) {
 	}
 }
 
+// docUpdateChaseBody and docUpdateChaseFailBody are the response samples from
+// the Modify Chase Order doc.
+const docUpdateChaseBody = `{"strategyId":12345,"clientStrategyId":"my_chase_1","strategyType":"CHASE",` +
+	`"strategyStatus":"WORKING","updateStatus":"SUCCESS","updateTime":1747728060000,"failureCode":0,` +
+	`"quantity":"0.200","executedQty":"0.050","chaseOffset":"0.5","maxChaseOffset":"10.0",` +
+	`"maxChaseOffsetType":"ABSOLUTE","maxChasePrice":"67010.5","currentPrice":"67000.5","currentQty":"0.200"}`
+
+const docUpdateChaseNoBoundaryBody = `{"strategyId":12345,"clientStrategyId":"my_chase_1","strategyType":"CHASE",` +
+	`"strategyStatus":"WORKING","updateStatus":"SUCCESS","updateTime":1747728060000,"failureCode":0,` +
+	`"quantity":"0.200","executedQty":"0.050","chaseOffset":"0.5","currentPrice":"67000.5","currentQty":"0.200"}`
+
+const docUpdateChaseFailBody = `{"strategyId":12345,"clientStrategyId":"my_chase_1","strategyType":"CHASE",` +
+	`"strategyStatus":"WORKING","updateStatus":"FAIL","updateTime":1747728060000,"failureCode":-1130,` +
+	`"failureReason":"nothing to update"}`
+
+func TestModifyChaseOrderResponse(t *testing.T) {
+	got, err := newTestClient(t, docUpdateChaseBody).
+		NewModifyChaseOrderService("BTCUSDT").SetStrategyId(12345).
+		SetQuantity(decimal.RequireFromString("0.200")).SetQuantityUnit(QuantityUnitBase).
+		Do(context.Background())
+	if err != nil {
+		t.Fatalf("Do: %v", err)
+	}
+	if got.StrategyId != 12345 || got.ClientStrategyId != "my_chase_1" ||
+		got.StrategyType != StrategyChase || got.StrategyStatus != "WORKING" ||
+		got.UpdateStatus != "SUCCESS" || !got.UpdateTime.Equal(time.UnixMilli(1747728060000)) ||
+		got.FailureCode != 0 || got.FailureReason != "" ||
+		got.Quantity.String() != "0.2" || got.ExecutedQty.String() != "0.05" ||
+		got.ChaseOffset.String() != "0.5" || got.MaxChaseOffset.String() != "10" ||
+		got.MaxChaseOffsetType != OffsetAbsolute || got.MaxChasePrice.String() != "67010.5" ||
+		got.CurrentPrice.String() != "67000.5" || got.CurrentQty.String() != "0.2" {
+		t.Errorf("success response decoded as %+v", got)
+	}
+
+	got, err = newTestClient(t, docUpdateChaseNoBoundaryBody).
+		NewModifyChaseOrderService("BTCUSDT").SetClientStrategyId("my_chase_1").
+		SetQuery(true).Do(context.Background())
+	if err != nil {
+		t.Fatalf("Do(no boundary): %v", err)
+	}
+	if got.UpdateStatus != "SUCCESS" || !got.MaxChaseOffset.IsZero() ||
+		got.MaxChaseOffsetType != "" || !got.MaxChasePrice.IsZero() ||
+		got.CurrentPrice.String() != "67000.5" {
+		t.Errorf("no-boundary response decoded as %+v", got)
+	}
+
+	got, err = newTestClient(t, docUpdateChaseFailBody).
+		NewModifyChaseOrderService("BTCUSDT").SetStrategyId(12345).
+		SetChaseOffset(decimal.RequireFromString("0.5")).Do(context.Background())
+	if err != nil {
+		t.Fatalf("Do(fail): %v", err)
+	}
+	if got.StrategyId != 12345 || got.UpdateStatus != "FAIL" ||
+		got.FailureCode != -1130 || got.FailureReason != "nothing to update" ||
+		!got.UpdateTime.Equal(time.UnixMilli(1747728060000)) || !got.Quantity.IsZero() {
+		t.Errorf("fail response decoded as %+v", got)
+	}
+}
+
 // docNewOrderBody is the response sample from the New Order doc.
 const docNewOrderBody = `{"clientOrderId":"testOrder","cumQty":"0","cumQuote":"0","executedQty":"0",` +
 	`"orderId":22542179,"avgPrice":"0.00000","origQty":"10","price":"0","reduceOnly":false,"side":"BUY",` +
@@ -175,6 +234,50 @@ func TestRequestParams(t *testing.T) {
 			},
 			path: "/fapi/v3/leverageBrackets",
 			want: map[string]string{"symbol": "BTCUSDT"},
+		},
+		{
+			name: "modify chase order",
+			body: docUpdateChaseBody,
+			do: func(c *FuturesClient) error {
+				_, err := c.NewModifyChaseOrderService("BTCUSDT").
+					SetStrategyId(12345).
+					SetQuantity(decimal.RequireFromString("0.2")).
+					SetQuantityUnit(QuantityUnitBase).
+					SetChaseOffset(decimal.RequireFromString("0.5")).
+					SetMaxChaseOffset(decimal.RequireFromString("10")).
+					SetNonceWindow(3000).
+					Do(ctx)
+				return err
+			},
+			path: "/fapi/v3/updateChase",
+			want: map[string]string{
+				"symbol":         "BTCUSDT",
+				"strategyId":     "12345",
+				"quantity":       "0.2",
+				"quantityUnit":   "BASE",
+				"chaseOffset":    "0.5",
+				"maxChaseOffset": "10",
+				"nonceWindow":    "3000",
+			},
+			absent: []string{"clientStrategyId", "query"},
+		},
+		{
+			name: "modify chase order query mode",
+			body: docUpdateChaseNoBoundaryBody,
+			do: func(c *FuturesClient) error {
+				_, err := c.NewModifyChaseOrderService("BTCUSDT").
+					SetClientStrategyId("my_chase_1").
+					SetQuery(true).
+					Do(ctx)
+				return err
+			},
+			path: "/fapi/v3/updateChase",
+			want: map[string]string{
+				"symbol":           "BTCUSDT",
+				"clientStrategyId": "my_chase_1",
+				"query":            "true",
+			},
+			absent: []string{"strategyId", "quantity", "quantityUnit", "chaseOffset", "maxChaseOffset"},
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

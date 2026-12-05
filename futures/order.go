@@ -218,7 +218,8 @@ func (s *ModifyOrderService) Do(ctx context.Context) (*Order, error) {
 // (SELL) each tick until it fills, is cancelled (via DELETE /fapi/v3/order),
 // or the market moves beyond maxChaseOffset from the original BBO. To stop a
 // BBO-pegged order from re-resolving you must use this endpoint rather than a
-// plain modify.
+// plain modify. To change quantity, chaseOffset or maxChaseOffset of an active
+// chase, use ModifyChaseOrderService (POST /fapi/v3/updateChase).
 //
 // Note: chaseOffsetType only supports ABSOLUTE for now; PERCENTAGE is rejected
 // with UNSUPPORTED_OPERATION. maxChaseOffsetType supports both.
@@ -320,6 +321,120 @@ type ChaseOrder struct {
 	UpdateTime         time.Time       `json:"updateTime,format:unixmilli"`
 	FailureCode        int             `json:"failureCode"`
 	FailureReason      string          `json:"failureReason"`
+}
+
+// ModifyChaseOrderService -- POST /fapi/v3/updateChase (TRADE)
+//
+// Modifies an active Chase order in place: its total quantity (with
+// quantityUnit), chaseOffset and/or maxChaseOffset (0 removes the boundary).
+// The chase keeps its strategyId, side, positionSide, reduceOnly, quantityUnit
+// and maxChaseOffsetType (maxChaseOffsetType cannot be modified). Either
+// strategyId or clientStrategyId must be set; strategyId wins if both are sent.
+//
+// A QUOTE chase can also be modified with a BASE quantity: it stays a QUOTE
+// chase and its quote amount becomes the new quantity * mark price.
+//
+// Setting a new maxChaseOffset recalculates the boundary from the BBO at the
+// time of the updateChase request, not from the BBO at placement. A
+// boundary-only change applies immediately; a quantity or chaseOffset change
+// takes effect when the matching engine confirms the amend (if unconfirmed
+// within ~2.5s, UpdateStatus is "FAIL" with a result-unknown reason and
+// SetQuery(true) can be used to inspect the chase).
+//
+// With SetQuery(true) the endpoint is read-only and returns the chase's current
+// parameters, executed quantity and boundary price; it cannot be combined with
+// quantity, chaseOffset or maxChaseOffset.
+type ModifyChaseOrderService struct {
+	c      *FuturesClient
+	params map[string]string
+}
+
+func (c *FuturesClient) NewModifyChaseOrderService(symbol string) *ModifyChaseOrderService {
+	return &ModifyChaseOrderService{c: c, params: map[string]string{"symbol": symbol}}
+}
+
+func (s *ModifyChaseOrderService) SetStrategyId(id int64) *ModifyChaseOrderService {
+	s.params["strategyId"] = strconv.FormatInt(id, 10)
+	return s
+}
+
+func (s *ModifyChaseOrderService) SetClientStrategyId(id string) *ModifyChaseOrderService {
+	s.params["clientStrategyId"] = id
+	return s
+}
+
+// SetQuantity sets the new total quantity (executed part included), in the unit
+// given by SetQuantityUnit. Must be greater than the executed quantity.
+func (s *ModifyChaseOrderService) SetQuantity(q decimal.Decimal) *ModifyChaseOrderService {
+	s.params["quantity"] = q.String()
+	return s
+}
+
+// SetQuantityUnit sets the unit for quantity (QuantityUnitBase or
+// QuantityUnitQuote). Mandatory whenever quantity is sent.
+func (s *ModifyChaseOrderService) SetQuantityUnit(u QuantityUnit) *ModifyChaseOrderService {
+	s.params["quantityUnit"] = string(u)
+	return s
+}
+
+// SetChaseOffset sets the new distance from the BBO (>= 0, multiple of
+// tickSize; 0 = exact BBO peg).
+func (s *ModifyChaseOrderService) SetChaseOffset(o decimal.Decimal) *ModifyChaseOrderService {
+	s.params["chaseOffset"] = o.String()
+	return s
+}
+
+// SetMaxChaseOffset sets the new chase boundary in the chase's current
+// maxChaseOffsetType (ABSOLUTE if the chase has no boundary). Pass 0 to remove
+// the boundary. Setting a new value recalculates the boundary from the BBO at
+// request time rather than placement time.
+func (s *ModifyChaseOrderService) SetMaxChaseOffset(o decimal.Decimal) *ModifyChaseOrderService {
+	s.params["maxChaseOffset"] = o.String()
+	return s
+}
+
+// SetQuery toggles read-only query mode. When true, the endpoint changes
+// nothing and returns the chase's current parameters; cannot be combined with
+// quantity, chaseOffset or maxChaseOffset.
+func (s *ModifyChaseOrderService) SetQuery(query bool) *ModifyChaseOrderService {
+	s.params["query"] = strconv.FormatBool(query)
+	return s
+}
+
+// SetNonceWindow sets (or, when ms <= 0, clears) the optional sequencer
+// deadline in milliseconds (1–60000) counted from the request's nonce.
+func (s *ModifyChaseOrderService) SetNonceWindow(ms int64) *ModifyChaseOrderService {
+	setNonceWindow(s.params, ms)
+	return s
+}
+
+func (s *ModifyChaseOrderService) Do(ctx context.Context) (*ModifyChaseOrderResponse, error) {
+	req := request.Post(s.c, ctx, "/fapi/v3/updateChase", s.params).WithSignature()
+	return request.Do[ModifyChaseOrderResponse](req)
+}
+
+// ModifyChaseOrderResponse is the response to POST /fapi/v3/updateChase.
+// On strategy-level rejection the HTTP status is 200 with UpdateStatus "FAIL",
+// FailureCode and FailureReason populated, and only the identity and status
+// fields returned. MaxChaseOffset, MaxChaseOffsetType and MaxChasePrice are
+// absent when the chase has no boundary.
+type ModifyChaseOrderResponse struct {
+	StrategyId         int64           `json:"strategyId"`
+	ClientStrategyId   string          `json:"clientStrategyId"`
+	StrategyType       StrategyType    `json:"strategyType"`
+	StrategyStatus     string          `json:"strategyStatus"`
+	UpdateStatus       string          `json:"updateStatus"`
+	UpdateTime         time.Time       `json:"updateTime,format:unixmilli"`
+	FailureCode        int             `json:"failureCode"`
+	FailureReason      string          `json:"failureReason"`
+	Quantity           decimal.Decimal `json:"quantity"`
+	ExecutedQty        decimal.Decimal `json:"executedQty"`
+	ChaseOffset        decimal.Decimal `json:"chaseOffset"`
+	MaxChaseOffset     decimal.Decimal `json:"maxChaseOffset"`
+	MaxChaseOffsetType OffsetType      `json:"maxChaseOffsetType"`
+	MaxChasePrice      decimal.Decimal `json:"maxChasePrice"`
+	CurrentPrice       decimal.Decimal `json:"currentPrice"`
+	CurrentQty         decimal.Decimal `json:"currentQty"`
 }
 
 // BatchOrderItem mirrors the per-order parameters accepted in batchOrders.
