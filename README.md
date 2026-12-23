@@ -10,7 +10,7 @@ Go SDK for the [Aster DEX](https://www.asterdex.com) **V3** API (Spot + Futures,
 
 | API                                                        | Aligned to                                                                             |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Spot + Futures + Aster-Chain V3 REST + WebSocket (public / private) | [2026-12-03](https://github.com/asterdex/api-docs/blob/master/CHANGELOG.md) |
+| Spot + Futures + Aster-Chain V3 REST + WebSocket (public / private) | [2026-12-23](https://github.com/asterdex/api-docs/blob/master/CHANGELOG.md) |
 
 ---
 
