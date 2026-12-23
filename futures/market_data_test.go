@@ -17,7 +17,8 @@ import (
 const liveSymbol = `{"symbol":"BTCUSDT","orderTypes":["LIMIT","MARKET","STOP","STOP_MARKET","TAKE_PROFIT",` +
 	`"TAKE_PROFIT_MARKET","TRAILING_STOP_MARKET"],"timeInForce":["GTC","IOC","GTX","HIDDEN"],` +
 	`"pair":"BTCUSDT","contractType":"PERPETUAL","status":"TRADING","baseAsset":"BTC","quoteAsset":"USDT",` +
-	`"marginAsset":"USDT","pricePrecision":1,"quantityPrecision":3,"triggerProtect":"0.0200","liquidationFee":"0.025000"}`
+	`"marginAsset":"USDT","pricePrecision":1,"quantityPrecision":3,"triggerProtect":"0.0200","liquidationFee":"0.025000",` +
+	`"marginModeRestriction":"NORMAL"}`
 
 func TestFuturesSymbolOrderTypes(t *testing.T) {
 	var s FuturesSymbol
@@ -29,6 +30,29 @@ func TestFuturesSymbolOrderTypes(t *testing.T) {
 	}
 	if len(s.TimeInForce) != 4 {
 		t.Errorf("TimeInForce = %v", s.TimeInForce)
+	}
+	if s.MarginModeRestriction != MarginModeRestrictionNormal {
+		t.Errorf("MarginModeRestriction = %q, want %q", s.MarginModeRestriction, MarginModeRestrictionNormal)
+	}
+}
+
+func TestFuturesSymbolMarginModeRestriction(t *testing.T) {
+	cases := []struct {
+		raw  string
+		want MarginModeRestriction
+	}{
+		{`{"symbol":"BTCUSDT","marginModeRestriction":"NORMAL"}`, MarginModeRestrictionNormal},
+		{`{"symbol":"FOOUSDT","marginModeRestriction":"ISOLATED_ONLY"}`, MarginModeRestrictionIsolatedOnly},
+		{`{"symbol":"BARUSDT","marginModeRestriction":"STRICT_ISOLATED"}`, MarginModeRestrictionStrictIsolated},
+	}
+	for _, tc := range cases {
+		var s FuturesSymbol
+		if err := common.JSONUnmarshal([]byte(tc.raw), &s); err != nil {
+			t.Fatalf("unmarshal %s: %v", tc.raw, err)
+		}
+		if s.MarginModeRestriction != tc.want {
+			t.Errorf("raw %s: got %q, want %q", tc.raw, s.MarginModeRestriction, tc.want)
+		}
 	}
 }
 

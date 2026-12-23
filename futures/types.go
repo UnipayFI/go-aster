@@ -70,6 +70,21 @@ const (
 	MarginTypeCrossed  MarginType = "CROSSED"
 )
 
+// MarginModeRestriction indicates which margin modes a futures symbol supports
+// in /fapi/v3/exchangeInfo.
+type MarginModeRestriction string
+
+const (
+	// MarginModeRestrictionNormal allows both CROSSED and ISOLATED margin.
+	MarginModeRestrictionNormal MarginModeRestriction = "NORMAL"
+	// MarginModeRestrictionIsolatedOnly allows ISOLATED margin only; isolated
+	// position margin can be added or reduced manually.
+	MarginModeRestrictionIsolatedOnly MarginModeRestriction = "ISOLATED_ONLY"
+	// MarginModeRestrictionStrictIsolated allows ISOLATED margin only; isolated
+	// position margin cannot be added or reduced manually.
+	MarginModeRestrictionStrictIsolated MarginModeRestriction = "STRICT_ISOLATED"
+)
+
 // ResponseType controls how detailed POST /order response is.
 type ResponseType string
 

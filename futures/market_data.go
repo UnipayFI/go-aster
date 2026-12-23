@@ -47,30 +47,31 @@ type AssetInfo struct {
 }
 
 type FuturesSymbol struct {
-	Symbol                string           `json:"symbol"`
-	Pair                  string           `json:"pair"`
-	ContractType          string           `json:"contractType"`
-	DeliveryDate          int64            `json:"deliveryDate"`
-	OnboardDate           int64            `json:"onboardDate"`
-	Status                string           `json:"status"`
-	MaintMarginPercent    decimal.Decimal  `json:"maintMarginPercent"`
-	RequiredMarginPercent decimal.Decimal  `json:"requiredMarginPercent"`
-	BaseAsset             string           `json:"baseAsset"`
-	QuoteAsset            string           `json:"quoteAsset"`
-	MarginAsset           string           `json:"marginAsset"`
-	PricePrecision        int              `json:"pricePrecision"`
-	QuantityPrecision     int              `json:"quantityPrecision"`
-	BaseAssetPrecision    int              `json:"baseAssetPrecision"`
-	QuotePrecision        int              `json:"quotePrecision"`
-	UnderlyingType        string           `json:"underlyingType"`
-	UnderlyingSubType     []string         `json:"underlyingSubType"`
-	SettlePlan            int              `json:"settlePlan"`
-	TriggerProtect        decimal.Decimal  `json:"triggerProtect"`
-	Filters               []map[string]any `json:"filters"`
-	OrderTypes            []OrderType      `json:"orderTypes"`
-	TimeInForce           []TimeInForce    `json:"timeInForce"`
-	LiquidationFee        decimal.Decimal  `json:"liquidationFee"`
-	MarketTakeBound       decimal.Decimal  `json:"marketTakeBound"`
+	Symbol                string                `json:"symbol"`
+	Pair                  string                `json:"pair"`
+	ContractType          string                `json:"contractType"`
+	DeliveryDate          int64                 `json:"deliveryDate"`
+	OnboardDate           int64                 `json:"onboardDate"`
+	Status                string                `json:"status"`
+	MaintMarginPercent    decimal.Decimal       `json:"maintMarginPercent"`
+	RequiredMarginPercent decimal.Decimal       `json:"requiredMarginPercent"`
+	BaseAsset             string                `json:"baseAsset"`
+	QuoteAsset            string                `json:"quoteAsset"`
+	MarginAsset           string                `json:"marginAsset"`
+	PricePrecision        int                   `json:"pricePrecision"`
+	QuantityPrecision     int                   `json:"quantityPrecision"`
+	BaseAssetPrecision    int                   `json:"baseAssetPrecision"`
+	QuotePrecision        int                   `json:"quotePrecision"`
+	UnderlyingType        string                `json:"underlyingType"`
+	UnderlyingSubType     []string              `json:"underlyingSubType"`
+	SettlePlan            int                   `json:"settlePlan"`
+	TriggerProtect        decimal.Decimal       `json:"triggerProtect"`
+	MarginModeRestriction MarginModeRestriction `json:"marginModeRestriction"`
+	Filters               []map[string]any      `json:"filters"`
+	OrderTypes            []OrderType           `json:"orderTypes"`
+	TimeInForce           []TimeInForce         `json:"timeInForce"`
+	LiquidationFee        decimal.Decimal       `json:"liquidationFee"`
+	MarketTakeBound       decimal.Decimal       `json:"marketTakeBound"`
 }
 
 // GetDepthService -- GET /fapi/v3/depth
