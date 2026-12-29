@@ -10,7 +10,7 @@ Go SDK for the [Aster DEX](https://www.asterdex.com) **V3** API (Spot + Futures,
 
 | API                                                        | Aligned to                                                                             |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Spot + Futures + Aster-Chain V3 REST + WebSocket (public / private) | [2026-12-23](https://github.com/asterdex/api-docs/blob/master/CHANGELOG.md) |
+| Spot + Futures + Aster-Chain V3 REST + WebSocket (public / private) | [2026-12-29](https://github.com/asterdex/api-docs/blob/master/CHANGELOG.md) |
 
 ---
 
@@ -254,7 +254,7 @@ Go 1.27 only honours `format` tags when the experimental `ExperimentalSupportFor
 <summary><b>Futures REST (~60)</b></summary>
 
 - **General**: `Ping`, `Time`, `Noop`
-- **Market data**: `ExchangeInfo`, `Depth`, `Trades`, `HistoricalTrades`, `AggTrades`, `Klines`, `IndexPriceKlines`, `MarkPriceKlines`, `PremiumIndex`, `FundingRate`, `FundingInfo`, `24hTicker`, `TickerPrice`, `BookTicker`, `IndexReferences`, `RemainingOpenableNotionalValue`, `AllAssetLogos`
+- **Market data**: `ExchangeInfo`, `Depth`, `Trades`, `HistoricalTrades`, `AggTrades`, `Klines`, `IndexPriceKlines`, `MarkPriceKlines`, `PremiumIndex`, `FundingRate`, `FundingInfo`, `24hTicker`, `TickerPrice`, `BookTicker`, `IndexReferences`, `RemainingOpenableNotionalValue`, `AllAssetLogos`, `PositionLongShortRatio`, `OpenOrderLongShortRatio`
 - **Trading**: `PlaceOrder`, `ModifyOrder`, `PlaceChaseOrder`, `ModifyChaseOrder`, `ModifyMultipleOrders`, `BatchOrders`, `FuturesSpotTransfer`, `GetOrder`, `CancelOrder`, `CancelAllOpenOrders`, `CancelMultipleOrders`, `CountdownCancelAll`, `GetOpenOrder`, `GetOpenOrders`, `GetAllOrders`
 - **Position config**: `ChangePositionMode`, `GetPositionMode`, `ChangeMultiAssetsMode`, `GetMultiAssetsMode`, `AssetExchange`, `ChangeLeverage`, `ChangeMarginType`, `ModifyIsolatedPositionMargin`, `GetPositionMarginHistory`, `PositionRisk`, `ADLQuantile`, `ForceOrders`
 - **Account**: `Balance`, `Account`, `AccountWithoutJoinMargin`, `UserTrades`, `IncomeHistory`, `IncomeHistoryPage`, `LeverageBracket`, `CommissionRate`, `InviteeInfo`
