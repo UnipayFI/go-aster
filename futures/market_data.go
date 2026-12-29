@@ -737,3 +737,69 @@ type AssetLogo struct {
 	AssetCode string `json:"assetCode"`
 	LogoURL   string `json:"logoUrl"`
 }
+
+// GetPositionLongShortRatioService -- GET /fapi/v3/positionLongShortRatio
+//
+// Returns, per symbol, the ratio of users holding long positions to users
+// holding short positions. The response is always an array, with or without
+// symbol. Data is refreshed every 30 seconds (weight 1 with symbol, 10 without).
+type GetPositionLongShortRatioService struct {
+	c      *FuturesClient
+	params map[string]string
+}
+
+func (c *FuturesClient) NewGetPositionLongShortRatioService() *GetPositionLongShortRatioService {
+	return &GetPositionLongShortRatioService{c: c, params: map[string]string{}}
+}
+
+func (s *GetPositionLongShortRatioService) SetSymbol(symbol string) *GetPositionLongShortRatioService {
+	s.params["symbol"] = symbol
+	return s
+}
+
+func (s *GetPositionLongShortRatioService) Do(ctx context.Context) ([]LongShortRatio, error) {
+	req := request.Get(ctx, s.c, "/fapi/v3/positionLongShortRatio", s.params)
+	resp, err := request.Do[[]LongShortRatio](req)
+	if err != nil {
+		return nil, err
+	}
+	return *resp, nil
+}
+
+// GetOpenOrderLongShortRatioService -- GET /fapi/v3/openOrderLongShortRatio
+//
+// Returns, per symbol, the ratio of users with open BUY orders to users with
+// open SELL orders. The response is always an array, with or without symbol.
+// Data is refreshed every 30 seconds (weight 1 with symbol, 10 without).
+type GetOpenOrderLongShortRatioService struct {
+	c      *FuturesClient
+	params map[string]string
+}
+
+func (c *FuturesClient) NewGetOpenOrderLongShortRatioService() *GetOpenOrderLongShortRatioService {
+	return &GetOpenOrderLongShortRatioService{c: c, params: map[string]string{}}
+}
+
+func (s *GetOpenOrderLongShortRatioService) SetSymbol(symbol string) *GetOpenOrderLongShortRatioService {
+	s.params["symbol"] = symbol
+	return s
+}
+
+func (s *GetOpenOrderLongShortRatioService) Do(ctx context.Context) ([]LongShortRatio, error) {
+	req := request.Get(ctx, s.c, "/fapi/v3/openOrderLongShortRatio", s.params)
+	resp, err := request.Do[[]LongShortRatio](req)
+	if err != nil {
+		return nil, err
+	}
+	return *resp, nil
+}
+
+// LongShortRatio is a per-symbol user long/short ratio entry returned by
+// /fapi/v3/positionLongShortRatio and /fapi/v3/openOrderLongShortRatio.
+type LongShortRatio struct {
+	Symbol         string           `json:"symbol"`
+	LongPct        decimal.Decimal  `json:"longPct"`
+	ShortPct       decimal.Decimal  `json:"shortPct"`
+	LongShortRatio *decimal.Decimal `json:"longShortRatio"` // nil when there are no short/SELL users or no positions/open orders
+	Time           time.Time        `json:"time,format:unixmilli"`
+}

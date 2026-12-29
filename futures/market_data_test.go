@@ -143,3 +143,102 @@ func TestExchangeInfoFuturesType(t *testing.T) {
 		t.Errorf("decoded %+v", e)
 	}
 }
+
+// livePositionLongShortRatio is a live /fapi/v3/positionLongShortRatio?symbol=BTCUSDT response.
+const livePositionLongShortRatio = `[{"symbol":"BTCUSDT","longPct":"0.671","shortPct":"0.329","longShortRatio":"2.043","time":1798560480003}]`
+
+func TestGetPositionLongShortRatio(t *testing.T) {
+	var gotPath string
+	var gotQuery url.Values
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath, gotQuery = r.URL.Path, r.URL.Query()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+
+	c := NewFuturesClient(client.WithBaseURL(srv.URL))
+
+	body = livePositionLongShortRatio
+	got, err := c.NewGetPositionLongShortRatioService().SetSymbol("BTCUSDT").Do(context.Background())
+	if err != nil {
+		t.Fatalf("Do(symbol): %v", err)
+	}
+	if gotPath != "/fapi/v3/positionLongShortRatio" {
+		t.Errorf("path = %q", gotPath)
+	}
+	assertCovers(t, gotQuery, map[string]string{"symbol": "BTCUSDT"})
+	if gotQuery.Has("signature") {
+		t.Error("public endpoint was signed")
+	}
+	if len(got) != 1 || got[0].Symbol != "BTCUSDT" ||
+		got[0].LongPct.String() != "0.671" || got[0].ShortPct.String() != "0.329" ||
+		got[0].LongShortRatio == nil || got[0].LongShortRatio.String() != "2.043" ||
+		!got[0].Time.Equal(time.UnixMilli(1798560480003)) {
+		t.Errorf("decoded %+v", got)
+	}
+
+	body = `[{"symbol":"BTCUSDT","longPct":"0.671","shortPct":"0.329","longShortRatio":"2.043","time":1798560480003},` +
+		`{"symbol":"NEWUSDT","longPct":"0.000","shortPct":"0.000","longShortRatio":null,"time":1798560480003}]`
+	got, err = c.NewGetPositionLongShortRatioService().Do(context.Background())
+	if err != nil {
+		t.Fatalf("Do(all): %v", err)
+	}
+	if gotQuery.Has("symbol") {
+		t.Errorf("unexpected symbol query %q", gotQuery.Get("symbol"))
+	}
+	if len(got) != 2 || got[1].Symbol != "NEWUSDT" || got[1].LongShortRatio != nil ||
+		got[1].LongPct.String() != "0" || got[1].ShortPct.String() != "0" {
+		t.Errorf("decoded %+v", got)
+	}
+}
+
+// liveOpenOrderLongShortRatio is a live /fapi/v3/openOrderLongShortRatio?symbol=BTCUSDT response.
+const liveOpenOrderLongShortRatio = `[{"symbol":"BTCUSDT","longPct":"0.496","shortPct":"0.504","longShortRatio":"0.983","time":1798560480003}]`
+
+func TestGetOpenOrderLongShortRatio(t *testing.T) {
+	var gotPath string
+	var gotQuery url.Values
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath, gotQuery = r.URL.Path, r.URL.Query()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+
+	c := NewFuturesClient(client.WithBaseURL(srv.URL))
+
+	body = liveOpenOrderLongShortRatio
+	got, err := c.NewGetOpenOrderLongShortRatioService().SetSymbol("BTCUSDT").Do(context.Background())
+	if err != nil {
+		t.Fatalf("Do(symbol): %v", err)
+	}
+	if gotPath != "/fapi/v3/openOrderLongShortRatio" {
+		t.Errorf("path = %q", gotPath)
+	}
+	assertCovers(t, gotQuery, map[string]string{"symbol": "BTCUSDT"})
+	if gotQuery.Has("signature") {
+		t.Error("public endpoint was signed")
+	}
+	if len(got) != 1 || got[0].Symbol != "BTCUSDT" ||
+		got[0].LongPct.String() != "0.496" || got[0].ShortPct.String() != "0.504" ||
+		got[0].LongShortRatio == nil || got[0].LongShortRatio.String() != "0.983" ||
+		!got[0].Time.Equal(time.UnixMilli(1798560480003)) {
+		t.Errorf("decoded %+v", got)
+	}
+
+	body = `[{"symbol":"NEWUSDT","longPct":"0.000","shortPct":"0.000","longShortRatio":null,"time":1798560480003}]`
+	got, err = c.NewGetOpenOrderLongShortRatioService().Do(context.Background())
+	if err != nil {
+		t.Fatalf("Do(all): %v", err)
+	}
+	if gotQuery.Has("symbol") {
+		t.Errorf("unexpected symbol query %q", gotQuery.Get("symbol"))
+	}
+	if len(got) != 1 || got[0].Symbol != "NEWUSDT" || got[0].LongShortRatio != nil ||
+		got[0].LongPct.String() != "0" || got[0].ShortPct.String() != "0" {
+		t.Errorf("decoded %+v", got)
+	}
+}
